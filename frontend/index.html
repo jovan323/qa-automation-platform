@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>QA Automation Platform</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f8;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        button {
+            margin-left: 10px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .status {
+            font-weight: bold;
+        }
+
+        .SUCCESS { color: green; }
+        .FAILED { color: red; }
+        .RUNNING { color: orange; }
+    </style>
+</head>
+<body>
+
+<h1>QA Automation Platform</h1>
+
+<button onclick="loadTests()">Load Test Cases</button>
+
+<div id="testList"></div>
+
+<script>
+    async function loadTests() {
+        const response = await fetch('http://localhost:8080/api/testcases');
+        const data = await response.json();
+
+        const list = document.getElementById('testList');
+        list.innerHTML = '';
+
+        data.forEach(test => {
+            const div = document.createElement('div');
+            div.className = 'card';
+
+            div.innerHTML = `
+            <div>
+                <b>${test.name}</b>
+                <span class="status ${test.status}">(${test.status})</span>
+            </div>
+            <br>
+            <button onclick="runTest(${test.id})">▶ Run</button>
+            <button onclick="getResult(${test.id})">📄 Result</button>
+            <div id="result-${test.id}" style="margin-top:10px;"></div>
+        `;
+
+            list.appendChild(div);
+        });
+    }
+
+    async function runTest(id) {
+        await fetch(`http://localhost:8080/api/testcases/${id}/run`, {
+            method: 'POST'
+        });
+
+        alert("Test started!");
+
+        // auto refresh after 3 seconds
+        setTimeout(() => getResult(id), 3000);
+    }
+
+    async function getResult(id) {
+        const response = await fetch(`http://localhost:8080/api/testcases/${id}/result`);
+        const result = await response.text();
+
+        document.getElementById(`result-${id}`).innerText = result;
+    }
+</script>
+
+</body>
+</html>
